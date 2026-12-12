@@ -1,0 +1,1 @@
+src/botmother/AGENTS.md

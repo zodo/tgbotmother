@@ -28,7 +28,8 @@ from .session import (
 app = typer.Typer(
     help=(
         "Manage Telegram bots through BotFather. Built for AI agents: every command prints JSON on stdout, "
-        'errors are {"error": <code>, "message": ...} with exit code 1, and nothing ever prompts.'
+        'errors are {"error": <code>, "message": ...} with exit code 1, and nothing ever prompts. '
+        "Agents: run `botmother guide` first."
     ),
     no_args_is_help=True,
 )
@@ -168,6 +169,14 @@ def login_password_cmd():
         emit({"error": "missing_password", "message": "Set BOTMOTHER_2FA_PASSWORD or pipe the password on stdin."})
         raise typer.Exit(1)
     emit(run(login_password(password)))
+
+
+@app.command("guide")
+def guide_cmd():
+    """Print the agent guide (Markdown, not JSON): login, recipes, rules, error codes."""
+    from importlib.resources import files
+
+    typer.echo(files("botmother").joinpath("AGENTS.md").read_text(encoding="utf-8"))
 
 
 @app.command("logout")

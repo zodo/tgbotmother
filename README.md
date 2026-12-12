@@ -13,9 +13,11 @@ botmother login qr
 
 `login qr` draws a QR code in the output. Scan it with your phone: **Telegram → Settings → Devices → Link Desktop Device**. If your account has a 2FA password, run `botmother login password` next; it asks with hidden input. After that, try `botmother bots`.
 
-To hand it to an agent instead, tell it: *"Use the `botmother` CLI to manage my Telegram bots; start with `botmother --help`."* The agent will show you the QR code to scan.
+To hand it to an agent instead, tell it: *"Use the `botmother` CLI to manage my Telegram bots; start with `botmother guide`."* The agent will show you the QR code to scan.
 
 botmother appears in your Devices list as its own device. `botmother logout` (or ending it in Devices) removes it.
+
+Agents: the full guide (login, recipes, rules, error codes) is [AGENTS.md](AGENTS.md), also printed by `botmother guide`.
 
 ## How it works
 

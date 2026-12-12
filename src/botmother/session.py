@@ -80,12 +80,30 @@ async def login_status() -> dict:
     try:
         if await client.is_user_authorized():
             return await _logged_in_result(client)
-        out: dict = {"status": "logged_out"}
+        out: dict = {"status": "logged_out", "next": "botmother login qr (or: login phone <number>)"}
         if PENDING_LOGIN.exists():
             out["pending"] = json.loads(PENDING_LOGIN.read_text()).get("step")
         return out
     finally:
         await client.disconnect()
+
+
+def qr_text(data: str) -> str:
+    """The QR code as Unicode half-blocks, two module rows per line.
+
+    Light modules are drawn as blocks, dark ones as spaces, so it reads correctly on a
+    dark background (most terminals and chat apps). Paste it inside a code block.
+    """
+    matrix = [list(row) for row in segno.make(data, error="l").matrix]
+    border = 2
+    size = len(matrix[0]) + 2 * border
+    light_row = [0] * size
+    rows = [light_row] * border + [[0] * border + r + [0] * border for r in matrix] + [light_row] * border
+    if len(rows) % 2:
+        rows.append(light_row)
+    chars = {(0, 0): "█", (0, 1): "▀", (1, 0): "▄", (1, 1): " "}
+    return "\n".join("".join(chars[(top[x], bottom[x])] for x in range(size))
+                     for top, bottom in zip(rows[::2], rows[1::2]))
 
 
 async def login_qr(timeout: float, emit) -> dict:
@@ -106,9 +124,14 @@ async def login_qr(timeout: float, emit) -> dict:
             emit({
                 "status": "scan_qr",
                 "qr_png": str(QR_PNG),
+                "qr_text": qr_text(qr.url),
                 "url": qr.url,
                 "expires": qr.expires.isoformat(),
-                "instructions": "User scans qr_png in Telegram: Settings > Devices > Link Desktop Device.",
+                "instructions": (
+                    "Show the user qr_text inside a code block (or open qr_png if there's a screen). "
+                    "They scan it with Telegram on their phone: Settings > Devices > Link Desktop Device. "
+                    "A new code is printed about every 30s; show the newest one."
+                ),
             })
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -118,6 +141,8 @@ async def login_qr(timeout: float, emit) -> dict:
                 await qr.wait(timeout=wait)
                 return await _logged_in_result(client)
             except asyncio.TimeoutError:
+                if time.monotonic() >= deadline:
+                    raise LoginError("qr_timeout", "Nobody scanned the QR code in time. Run login qr again.")
                 await qr.recreate()
             except SessionPasswordNeededError:
                 _save_pending({"step": "password"})

@@ -1,28 +1,42 @@
 # botmother
 
-CLI for AI agents to manage Telegram bots the way a person does in @BotFather: names, avatars, commands, settings, Mini Apps. Every command prints JSON on stdout. Errors are `{"error": "<code>", "message": "..."}` with exit code 1. Nothing ever prompts.
+CLI for AI agents to manage Telegram bots the way a person does in @BotFather: Mini App URLs, named apps, menu button, profile, commands, settings. Every command prints JSON on stdout. Errors are `{"error": "<code>", "message": "..."}` with exit code 1. Nothing prompts, except `login password` when a person runs it in a terminal.
 
-Run it with `uv run botmother ...` from this folder.
+## Quick start
+
+You need [uv](https://docs.astral.sh/uv/) and Telegram on your phone. Works on macOS and Linux, including servers without a screen.
+
+```
+uv tool install git+https://github.com/zodo/tgbotmother    # installs the `botmother` command
+botmother login qr
+```
+
+`login qr` draws a QR code in the output. Scan it with your phone: **Telegram → Settings → Devices → Link Desktop Device**. If your account has a 2FA password, run `botmother login password` next; it asks with hidden input. After that, try `botmother bots`.
+
+To hand it to an agent instead, tell it: *"Use the `botmother` CLI to manage my Telegram bots; start with `botmother --help`."* The agent will show you the QR code to scan.
+
+botmother appears in your Devices list as its own device. `botmother logout` (or ending it in Devices) removes it.
 
 ## How it works
 
-botmother logs in as its own Telegram device on the user's account. It then opens BotFather's Mini App over plain HTTP, the same way the Telegram app does when you tap "Open App", and calls its internal JSON API. That API is undocumented and can change. Chat mode (`bf ...`) still works as a fallback.
+botmother logs in as its own Telegram device on your account. It then opens BotFather's Mini App over plain HTTP, the same way the Telegram app does when you tap "Open App", and calls its internal JSON API. That API is undocumented and can change. Chat mode (`bf ...`) still works as a fallback.
 
-botmother ships its own app ID ("tgbotmother"), stored in the code with light obfuscation so scrapers don't pick it up. To use your own app, set `TELEGRAM_API_ID` / `TELEGRAM_API_HASH` in the environment or in `~/.config/botmother/.env` (get them at my.telegram.org). Session files live in `~/.config/botmother/` (mode 600).
+botmother ships its own app ID ("tgbotmother"), stored in the code with light obfuscation so scrapers don't pick it up. To use your own app, set `TELEGRAM_API_ID` / `TELEGRAM_API_HASH` in the environment or in `~/.config/botmother/.env` (get them at my.telegram.org). Session files live in `~/.config/botmother/` (mode 600; `BOTMOTHER_HOME` moves them).
 
-## Login (needs the user once)
+## Login, for agents (the user is needed once)
 
 ```
-botmother login status
-botmother login qr              # JSON lines: {"status":"scan_qr","qr_png":...}; open qr_png for the user
-                                # user: Telegram > Settings > Devices > Link Desktop Device
-botmother login phone +34...    # or: code goes to the user's Telegram app
-botmother login code 12345
-botmother login password        # only if a step returned password_needed; reads stdin or BOTMOTHER_2FA_PASSWORD
+botmother login status          # {"status": "logged_out", "next": ...} or logged_in
+botmother login qr              # JSON line per QR code: {"status":"scan_qr", "qr_text", "qr_png", "url", ...}
+                                # show qr_text to the user in a code block (or open qr_png on a desktop);
+                                # a new code comes about every 30s: run it in the background, show the newest
+botmother login phone +34...    # alternative: Telegram sends a code to the user's app,
+botmother login code 12345      #   the user tells you the code
+botmother login password        # only after password_needed
 ```
 
-To get the password without it appearing in a transcript, show a hidden macOS dialog:
-`osascript -e 'text returned of (display dialog "2FA password" default answer "" with hidden answer)' | botmother login password`
+The 2FA password should not go through the chat. Ask the user to run `botmother login password` in their own terminal (hidden prompt), or to pipe it in from a password manager (`op read ... | botmother login password`). On macOS a hidden dialog works too:
+`osascript -e 'text returned of (display dialog "Telegram 2FA password" default answer "" with hidden answer)' | botmother login password`
 
 ## Commands
 

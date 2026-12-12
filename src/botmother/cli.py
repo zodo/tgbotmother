@@ -130,7 +130,15 @@ def login_qr_cmd(
     ({"status": "scan_qr", "qr_png": <path>, "url": ...}); show qr_png to the user.
     Codes refresh about every 30s, so run this in the background and re-show the PNG.
     Ends with a logged_in or password_needed line."""
-    emit(run(login_qr(timeout, emit)))
+    def show(event: dict) -> None:
+        emit(event)
+        if sys.stderr.isatty() and event.get("qr_text"):  # a person at a terminal: draw it
+            # White on black regardless of the terminal theme, so the code scans either way.
+            art = "\n".join(f"\x1b[97;40m{line}\x1b[0m" for line in event["qr_text"].split("\n"))
+            print(f"\n{art}\n\nScan with Telegram on your phone: Settings > Devices > Link Desktop Device.\n"
+                  "Waiting... (a new code appears every ~30s)\n", file=sys.stderr, flush=True)
+
+    emit(run(login_qr(timeout, show)))
 
 
 @login_app.command("phone")
@@ -147,8 +155,15 @@ def login_code_cmd(code: Annotated[str, typer.Argument(help="The code the user r
 
 @login_app.command("password")
 def login_password_cmd():
-    """Two-step verification password, read from BOTMOTHER_2FA_PASSWORD or stdin (never an argument)."""
-    password = os.environ.get("BOTMOTHER_2FA_PASSWORD") or sys.stdin.readline().rstrip("\n")
+    """Two-step verification password: BOTMOTHER_2FA_PASSWORD, else stdin. When a person runs it
+    in a terminal, it asks with hidden input. Never an argument, so it stays out of shell history."""
+    password = os.environ.get("BOTMOTHER_2FA_PASSWORD")
+    if not password:
+        if sys.stdin.isatty():
+            import getpass
+            password = getpass.getpass("Telegram 2FA password: ")
+        else:
+            password = sys.stdin.readline().rstrip("\n")
     if not password:
         emit({"error": "missing_password", "message": "Set BOTMOTHER_2FA_PASSWORD or pipe the password on stdin."})
         raise typer.Exit(1)

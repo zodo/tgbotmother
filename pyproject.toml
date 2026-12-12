@@ -1,0 +1,19 @@
+[project]
+name = "botmother"
+version = "0.1.0"
+description = "CLI for agents to manage Telegram bots through BotFather"
+requires-python = ">=3.12"
+dependencies = [
+    "telethon>=1.40",
+    "typer>=0.15",
+    "segno>=1.6",
+    "httpx>=0.29.0",
+    "pillow>=13.0.0",
+]
+
+[project.scripts]
+botmother = "botmother.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

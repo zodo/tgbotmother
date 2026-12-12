@@ -8,7 +8,7 @@ Run it with `uv run botmother ...` from this folder.
 
 botmother logs in as its own Telegram device on the user's account. It then opens BotFather's Mini App over plain HTTP, the same way the Telegram app does when you tap "Open App", and calls its internal JSON API. That API is undocumented and can change. Chat mode (`bf ...`) still works as a fallback.
 
-Credentials: `TELEGRAM_API_ID` / `TELEGRAM_API_HASH` from the environment, or from `~/.config/botmother/.env`. The session files sit next to it (mode 600).
+botmother ships its own app ID ("tgbotmother"), stored in the code with light obfuscation so scrapers don't pick it up. To use your own app, set `TELEGRAM_API_ID` / `TELEGRAM_API_HASH` in the environment or in `~/.config/botmother/.env` (get them at my.telegram.org). Session files live in `~/.config/botmother/` (mode 600).
 
 ## Login (needs the user once)
 
